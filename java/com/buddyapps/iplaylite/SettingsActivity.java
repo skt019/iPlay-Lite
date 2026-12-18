@@ -40,6 +40,7 @@ public class SettingsActivity extends Activity {
     private static final int CAT_GESTURES = 4;
     private static final int CAT_LIBRARY = 5;
     private static final int CAT_STORAGE_BATTERY = 6;
+    private static final int CAT_UPDATES = 7;
 
     private SettingsStore settings;
     private DolbyAudioEngine atmosEngine;
@@ -92,6 +93,7 @@ public class SettingsActivity extends Activity {
             case CAT_GESTURES: return "Gestures & Controls";
             case CAT_LIBRARY: return "Library";
             case CAT_STORAGE_BATTERY: return "Storage & Battery";
+            case CAT_UPDATES: return "App Updates (GitHub)";
             default: return "iPlay Lite Settings";
         }
     }
@@ -262,6 +264,8 @@ public class SettingsActivity extends Activity {
                     + (settings.isShowShortClips() ? "Shorts Shown" : "Shorts Hidden");
             String storSummary = (settings.isZeroBackgroundBattery() ? "0% Battery Mode ON" : "BG Audio Active")
                     + " • Cache " + formatCacheSize() + " • Delete Manager";
+            String updSummary = "Installed v" + UpdateChecker.getInstalledVersionName(this)
+                    + " • " + (settings.isAutoUpdateEnabled() ? "Auto Check ON" : "Manual Check") + " • What's New";
 
             addCategoryHubCard(CAT_SOUND_LAB, "🎚", "EQUALIZER & 3D", soundSummary, "#06B6D4", "#6366F1");
             addCategoryHubCard(CAT_UI_THEMES, "🎨", "UI & THEMES", uiSummary, "#F59E0B", "#EC4899");
@@ -274,11 +278,7 @@ public class SettingsActivity extends Activity {
                     new Runnable() {
                         @Override public void run() { showAppLanguageDialog(); }
                     });
-            addActionRow("✨ What's New • v" + getAppVersionName(),
-                    "100% Offline Edition • In collaboration with AhmedHassan8080",
-                    new Runnable() {
-                        @Override public void run() { showWhatsNewDialogInSettings(); }
-                    });
+            addCategoryHubCard(CAT_UPDATES, "🚀", "APP UPDATES (GITHUB)", updSummary, "#38BDF8", "#10B981");
 
             addFooter();
             return;
@@ -453,7 +453,7 @@ public class SettingsActivity extends Activity {
                             Toast.makeText(SettingsActivity.this, "Video Preset: " + val, Toast.LENGTH_SHORT).show();
                         }
                     });
-            final String[] decoderLabels = {"Auto (Recommended)", "HW (System)", "HW+ (LibVLC HW)", "SW (LibVLC FFmpeg)"};
+            final String[] decoderLabels = {"Auto (Recommended)", "HW (MediaPlayer)", "System Compat", "System Alt"};
             int curDec = Math.max(0, Math.min(decoderLabels.length - 1, settings.getDefaultVideoDecoder()));
             addChoiceRow("Default Video Decoder", decoderLabels[curDec], decoderLabels, new ChoiceCb() {
                 @Override public void onPicked(int idx, String val) {
@@ -674,6 +674,28 @@ public class SettingsActivity extends Activity {
                             Toast.makeText(SettingsActivity.this, "Resume history cleared", Toast.LENGTH_SHORT).show();
                         }
                     });
+        } else if (currentCategory == CAT_UPDATES) {
+            addSectionHeader("App Updates (GitHub)");
+            addSwitchRow("Auto Update Check (GitHub)",
+                    "Quietly check skt019/iPlay-Lite for newer releases",
+                    settings.isAutoUpdateEnabled(), new SwitchCb() {
+                        @Override public void onToggle(boolean on) {
+                            settings.setAutoUpdateEnabled(on);
+                            Toast.makeText(SettingsActivity.this,
+                                    on ? "Auto Update Enabled" : "Auto Update Turned Off",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+            addActionRow("⬆ Check for Updates Now",
+                    "Installed: v" + UpdateChecker.getInstalledVersionName(this) + " • Checks GitHub latest release",
+                    new Runnable() {
+                        @Override public void run() { UpdateChecker.checkForUpdates(SettingsActivity.this, true); }
+                    });
+            addActionRow("✨ What's New in v" + UpdateChecker.getInstalledVersionName(this),
+                    "Read release notes & improvements",
+                    new Runnable() {
+                        @Override public void run() { showWhatsNewDialogInSettings(); }
+                    });
         }
     }
 
@@ -705,16 +727,13 @@ public class SettingsActivity extends Activity {
         TextView devTv = new TextView(this);
         devTv.setTextSize(10.8f);
         devTv.setTypeface(null, Typeface.BOLD);
-        devTv.setTextColor(UiHelper.TEXT_SECONDARY);
-        UiHelper.applyDarkRainbowDevText(
-                devTv,
-                "iPlay Lite v" + getAppVersionName() + "  •  Santosh Thakur × AhmedHassan8080",
-                "Santosh Thakur × AhmedHassan8080");
+        devTv.setTextColor(UiHelper.TEXT_PRIMARY);
+        devTv.setText("iPlay Lite v" + getAppVersionName());
         devRow.addView(devTv);
         footer.addView(devRow);
 
         TextView contactTv = new TextView(this);
-        contactTv.setText("100% Offline Edition  •  In collaboration with AhmedHassan8080");
+        contactTv.setText("Lightweight Video & Music Player");
         contactTv.setTextSize(10);
         contactTv.setTextColor(UiHelper.ACCENT);
         contactTv.setGravity(Gravity.CENTER);
@@ -778,7 +797,6 @@ public class SettingsActivity extends Activity {
                         + "📁 Video Folders: " + lib.folders.size() + "  •  Music Folders: " + lib.musicFolders.size() + "\n"
                         + "🔒 Private Vault: " + pv.getVaultItems().size() + " hidden item(s)\n"
                         + "🎚 Audio: " + atmosEngine.getSystemSpatialStatus() + "\n"
-                        + "✈ 100% Offline • Collaboration: AhmedHassan8080\n"
                         + "🛡 Zero Tracking • Zero Ads";
                 runOnUiThread(new Runnable() {
                     @Override public void run() {

@@ -2545,7 +2545,7 @@ public class PlayerActivity extends Activity implements TextureView.SurfaceTextu
             menu.getMenu().add(0, 22, 7, "📺  Video Quality (" + (selectedQualityHeight > 0 ? selectedQualityHeight + "p" : "Auto") + ")");
             menu.getMenu().add(0, 27, 7, settings.isCompactQuickBarExpanded() ? "🧰  Hide Quick Tools Bar" : "🧰  Show Quick Tools Bar");
         } else {
-            menu.getMenu().add(0, 7, 1, "🎨  Studio Covers (25)");
+            menu.getMenu().add(0, 7, 1, "🎨  Studio Covers (7)");
             menu.getMenu().add(0, 13, 2, "🎛  Mood, Speed & Pitch");
             menu.getMenu().add(0, 14, 3, "🎤  Lyrics & Codec Info");
             menu.getMenu().add(0, 15, 4, "🌊  Visualizer Studio (" + VIS_MODE_NAMES.length + " Modes)");
@@ -2616,14 +2616,10 @@ public class PlayerActivity extends Activity implements TextureView.SurfaceTextu
 
     private void showStudioCoverGalleryDialog() {
         final String[] labels = {
-                "iPlay Lite Default", "Liquid Glass Aurora", "Aurora Vinyl", "Cyberwave Synth",
-                "Crimson Cinema", "Emerald Zen", "Cosmic Nebula", "Obsidian Gold",
-                "Sunset Synth", "Midnight Sapphire", "Violet Prism", "Neon Tokyo",
-                "Solar Flare", "Arctic Crystal", "Ruby Velvet", "Jade Lotus",
-                "Cobalt Atmos", "Rose Quartz", "Eclipse Halo", "Electric Lime",
-                "Amber Lounge", "Deep Ocean", "Platinum Frost", "Midnight Bloom", "Velvet Indigo"
+                "iPlay Lite Default", "Liquid Glass Aurora", "Aurora Vinyl",
+                "Sunset Synth", "Violet Prism", "Solar Flare", "Velvet Indigo"
         };
-        int cur = settings.getStudioCoverIndex();
+        int cur = Math.max(0, Math.min(labels.length - 1, settings.getStudioCoverIndex()));
         new AlertDialog.Builder(this)
                 .setTitle("🎨 Select HD Studio Cover (" + labels.length + ")")
                 .setSingleChoiceItems(labels, cur, new DialogInterface.OnClickListener() {
@@ -3850,7 +3846,7 @@ public class PlayerActivity extends Activity implements TextureView.SurfaceTextu
                 "🎚  Open 5-Band Equalizer & 3D",
                 "🎛  Mood, Tempo Speed & Pitch Studio",
                 "🌊  " + VIS_MODE_NAMES.length + "-Mode Visualizer Style & Colors",
-                "🎨  25 HD Studio Covers",
+                "🎨  7 HD Studio Covers",
                 "☰  Up Next Queue (" + queueTitles.size() + " tracks)",
                 "⏱  Sleep Timer"
         };
@@ -4081,7 +4077,7 @@ public class PlayerActivity extends Activity implements TextureView.SurfaceTextu
         int next = (cur + 1) % 4;
         mp.switchDecoderMode(next);
         settings.setDefaultVideoDecoder(next);
-        String[] dNames = {"Auto (HW + VLC)", "HW MediaPlayer", "LibVLC HW+", "LibVLC SW FFmpeg"};
+        String[] dNames = {"Auto (System)", "HW MediaPlayer", "System Compat", "System Alt"};
         refreshHeaderState();
         showHud("Decoder: " + dNames[next]);
         scheduleHideControls();
@@ -5081,7 +5077,7 @@ public class PlayerActivity extends Activity implements TextureView.SurfaceTextu
                 + "\nType: Video File"
                 + "\nResolution: " + resStr
                 + "\nAspect Ratio: " + ASPECT_LABELS[aspectMode] + (videoZoom > 1.02f ? (" (" + String.format(Locale.US, "%.2fx Zoom", videoZoom) + ")") : "")
-                + "\nDecoder: " + engineName + ("VLC".equalsIgnoreCase(engineName) ? " (LibVLC FFmpeg)" : " (Android Hardware)")
+                + "\nDecoder: " + engineName + " (Android Hardware)"
                 + "\nSpeed / Pitch: " + SPEEDS[speedIndex] + "x  /  " + String.format(Locale.US, "%.2fx", currentPitch)
                 + "\nDuration: " + durStr
                 + "\nAudio Route: " + route.shortBadge

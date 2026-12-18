@@ -173,15 +173,6 @@ public class ThumbnailLoader {
                 } finally {
                     try { mmr.release(); } catch (Throwable ignored) {}
                 }
-                if (dur <= 0L || vw <= 0 || vh <= 0) {
-                    if (paused || flinging) { META_PROBED.remove(key); return; }
-                    int[] vlcMeta = UniversalPlayer.probeVideoMetadataWithVlc(appCtx, item.uriString);
-                    if (vlcMeta != null) {
-                        if (dur <= 0L && vlcMeta[0] > 0) dur = vlcMeta[0];
-                        if (vw <= 0 && vlcMeta[1] > 0) vw = vlcMeta[1];
-                        if (vh <= 0 && vlcMeta[2] > 0) vh = vlcMeta[2];
-                    }
-                }
                 if (dur > 0L || (vw > 0 && vh > 0)) {
                     try {
                         appCtx.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)

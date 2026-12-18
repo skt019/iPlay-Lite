@@ -326,6 +326,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     if (isFinishing() || isDestroyed()) return;
                     checkAndShowWhatsNew(false);
+                    UpdateChecker.autoCheckOnLaunch(MainActivity.this);
                 }
             });
         }
@@ -432,7 +433,7 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {}
         if (out.isEmpty()) {
-            out.add("• iPlay Lite v" + verName + ": 100% Offline Video & Music Player, 5-Band Equalizer & 3D Surround, Folders, PIN Vault & TV Support. Collaboration with AhmedHassan8080.");
+            out.add("• iPlay Lite v" + verName + ": Lightweight Video & Music Player with Simple 5-Band Equalizer & 3D Surround, Folders, PIN Vault & TV Support.");
         }
         return out;
     }
@@ -1301,59 +1302,48 @@ public class MainActivity extends Activity {
         overlay.setFocusable(true);
         overlay.setElevation(UiHelper.dp(this, 24));
 
-        // Center column: Animated Logo (ic_launcher already includes the "iPlay" wordmark)
+        // Center column: Animated Logo + clean name-free Welcome branding
         LinearLayout centerBox = new LinearLayout(this);
         centerBox.setOrientation(LinearLayout.VERTICAL);
         centerBox.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        cbLp.bottomMargin = UiHelper.dp(this, 24);
+        cbLp.bottomMargin = UiHelper.dp(this, 16);
         centerBox.setLayoutParams(cbLp);
 
-        final ImageView logoIv = UiHelper.makeAppLogoView(this, 90);
+        final ImageView logoIv = UiHelper.makeAppLogoView(this, 96);
         logoIv.setAlpha(0f);
         logoIv.setScaleX(0.55f);
         logoIv.setScaleY(0.55f);
         logoIv.setElevation(UiHelper.dp(this, 10));
         centerBox.addView(logoIv);
 
+        final TextView welcomeTitleTv = new TextView(this);
+        welcomeTitleTv.setText("iPlay Lite");
+        welcomeTitleTv.setTextColor(Color.WHITE);
+        welcomeTitleTv.setTextSize(22f);
+        welcomeTitleTv.setTypeface(null, Typeface.BOLD);
+        welcomeTitleTv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams wtLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wtLp.topMargin = UiHelper.dp(this, 14);
+        welcomeTitleTv.setLayoutParams(wtLp);
+        welcomeTitleTv.setAlpha(0f);
+        centerBox.addView(welcomeTitleTv);
+
+        final TextView welcomeSubTv = new TextView(this);
+        welcomeSubTv.setText("Simple Video & Music Player  •  EQ & 3D");
+        welcomeSubTv.setTextColor(Color.parseColor("#94A3B8"));
+        welcomeSubTv.setTextSize(12.5f);
+        welcomeSubTv.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams wsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wsLp.topMargin = UiHelper.dp(this, 6);
+        welcomeSubTv.setLayoutParams(wsLp);
+        welcomeSubTv.setAlpha(0f);
+        centerBox.addView(welcomeSubTv);
+
         overlay.addView(centerBox);
-
-        final TextView devTv = new TextView(this);
-        UiHelper.applyDarkRainbowDevText(
-                devTv,
-                "iPlay Lite  •  In collaboration with AhmedHassan8080",
-                "AhmedHassan8080");
-        devTv.setTextSize(13f);
-        devTv.setTypeface(null, Typeface.BOLD);
-        devTv.setLetterSpacing(0.025f);
-        devTv.setGravity(Gravity.CENTER);
-        final FrameLayout.LayoutParams devLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        devLp.bottomMargin = UiHelper.dp(this, 44);
-        devTv.setLayoutParams(devLp);
-        devTv.setAlpha(0f);
-        devTv.setTranslationY(UiHelper.dp(this, 8));
-        overlay.addView(devTv);
-
-        overlay.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override
-            public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
-                int bottom = 0;
-                if (Build.VERSION.SDK_INT >= 30) {
-                    bottom = insets.getInsets(
-                            android.view.WindowInsets.Type.systemBars()
-                                    | android.view.WindowInsets.Type.displayCutout()).bottom;
-                } else {
-                    bottom = insets.getSystemWindowInsetBottom();
-                }
-                devLp.bottomMargin = bottom + UiHelper.dp(MainActivity.this, 18);
-                devTv.setLayoutParams(devLp);
-                return insets;
-            }
-        });
-
 
         final boolean[] dismissed = {false};
         final Runnable dismissAction = new Runnable() {
@@ -1390,30 +1380,29 @@ public class MainActivity extends Activity {
 
         overlay.post(new Runnable() {
             @Override public void run() {
-                overlay.requestApplyInsets();
                 AnimatorSet logoSet = new AnimatorSet();
                 logoSet.playTogether(
                         ObjectAnimator.ofFloat(logoIv, View.ALPHA, 0f, 1f),
                         ObjectAnimator.ofFloat(logoIv, View.SCALE_X, 0.55f, 1f),
                         ObjectAnimator.ofFloat(logoIv, View.SCALE_Y, 0.55f, 1f)
                 );
-                logoSet.setDuration(560);
+                logoSet.setDuration(520);
                 logoSet.setInterpolator(new OvershootInterpolator(1.35f));
 
-                AnimatorSet devSet = new AnimatorSet();
-                devSet.playTogether(
-                        ObjectAnimator.ofFloat(devTv, View.ALPHA, 0f, 0.85f),
-                        ObjectAnimator.ofFloat(devTv, View.TRANSLATION_Y, UiHelper.dp(MainActivity.this, 8), 0f)
+                AnimatorSet textSet = new AnimatorSet();
+                textSet.playTogether(
+                        ObjectAnimator.ofFloat(welcomeTitleTv, View.ALPHA, 0f, 1f),
+                        ObjectAnimator.ofFloat(welcomeSubTv, View.ALPHA, 0f, 0.9f)
                 );
-                devSet.setStartDelay(240);
-                devSet.setDuration(420);
-                devSet.setInterpolator(new DecelerateInterpolator());
+                textSet.setStartDelay(180);
+                textSet.setDuration(380);
+                textSet.setInterpolator(new DecelerateInterpolator());
 
                 AnimatorSet master = new AnimatorSet();
-                master.playTogether(logoSet, devSet);
+                master.playTogether(logoSet, textSet);
                 master.start();
 
-                overlay.postDelayed(dismissAction, 1550L);
+                overlay.postDelayed(dismissAction, 1450L);
             }
         });
 
@@ -1546,6 +1535,12 @@ public class MainActivity extends Activity {
                 checkAndShowWhatsNew(true);
             }
         });
+        addMenuRow(card, "⬆ Check for Updates", new Runnable() {
+            @Override public void run() {
+                popup.dismiss();
+                UpdateChecker.checkForUpdates(MainActivity.this, true);
+            }
+        });
 
         card.addView(UiHelper.makeDivider(this));
 
@@ -1564,25 +1559,18 @@ public class MainActivity extends Activity {
         verRow.addView(menuLogoIv);
 
         TextView verTv = new TextView(this);
-        verTv.setText("iPlay Lite v" + getAppVersionName() + " • Offline");
+        verTv.setText("iPlay Lite v" + UpdateChecker.getInstalledVersionName(this));
         verTv.setTextSize(10.5f);
         verTv.setTypeface(null, Typeface.BOLD);
         verTv.setTextColor(UiHelper.TEXT_PRIMARY);
         verRow.addView(verTv);
         aboutBox.addView(verRow);
 
-        TextView devTv = new TextView(this);
-        devTv.setTextSize(10f);
-        devTv.setTypeface(null, Typeface.BOLD);
-        devTv.setTextColor(UiHelper.TEXT_SECONDARY);
-        UiHelper.applyDarkRainbowDevText(devTv, "By Santosh Thakur × AhmedHassan8080", "AhmedHassan8080");
-        aboutBox.addView(devTv);
-
         TextView contactTv = new TextView(this);
-        contactTv.setText("100% Offline • Zero Network");
+        contactTv.setText("Lightweight • Simple EQ & 3D");
         contactTv.setTextSize(9.5f);
         contactTv.setTextColor(UiHelper.ACCENT);
-        contactTv.setPadding(0, UiHelper.dp(this, 1), 0, UiHelper.dp(this, 2));
+        contactTv.setPadding(0, UiHelper.dp(this, 2), 0, UiHelper.dp(this, 2));
         aboutBox.addView(contactTv);
         card.addView(aboutBox);
 
@@ -1661,8 +1649,7 @@ public class MainActivity extends Activity {
                 + " (" + priv.size() + " hidden • " + VideoItem.formatSize(privBytes) + ")\n\n"
                 + "🎧 Audio Output: " + route.fullStatus + "\n"
                 + "⚡ Equalizer & 3D: " + atmosEngine.getSystemSpatialStatus() + "\n"
-                + "✈ Mode: 100% Offline • Collaboration: AhmedHassan8080\n"
-                + "🛡 Privacy: No Internet • No Track • No Ads";
+                + "🛡 Privacy: No Tracking • No Ads";
         new AlertDialog.Builder(this)
                 .setTitle("📊 iPlay Lite Library & Audio Stats")
                 .setMessage(msg)
