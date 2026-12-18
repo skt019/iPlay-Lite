@@ -151,7 +151,7 @@ public class SettingsActivity extends Activity {
         topBar.addView(titleTv);
 
         TextView proTag = new TextView(this);
-        proTag.setText("PRO");
+        proTag.setText("LITE");
         proTag.setTextSize(9.5f);
         proTag.setTypeface(null, Typeface.BOLD);
         proTag.setTextColor(UiHelper.contrastTextOn(UiHelper.blendColor(UiHelper.ACCENT, UiHelper.PURPLE, 0.5f)));
