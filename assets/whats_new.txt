@@ -1,0 +1,9 @@
+iPlay Lite v1.0.0 — 100% Offline Edition
+In collaboration with AhmedHassan8080
+
+• Pure Offline Media Player — ZERO internet, IPTV, Radio, or online tracking
+• Video & Music Players powered by LibVLC + Android MediaPlayer
+• Simple 5-Band Equalizer + 3D Surround (spatial toggle, strength, presets, bass & boost)
+• Folders, Playlists (Movie / Short / Private PIN Vault), ★ Favourites (Video & Music separate)
+• Subtitles, Video Enhance, A-B Loop, Bookmarks, PiP, Sleep Timer, Auto-Brightness, Multi-Select Delete
+• Smart TV D-pad & Leanback launcher support
