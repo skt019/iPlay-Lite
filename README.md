@@ -25,4 +25,4 @@
 HOME=/root PATH=/usr/lib/jvm/java-17-openjdk/bin:$PATH bash build.sh
 ```
 
-Output signed APK: `build/iPlay-Lite-v1.0.1.apk` (`com.buddyapps.iplaylite`).
+Output signed APK: `build/iPlay-Lite-v1.0.2.apk` (`com.buddyapps.iplaylite`).

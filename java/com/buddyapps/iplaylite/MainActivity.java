@@ -292,21 +292,32 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN && visibleNavTabs != null && !visibleNavTabs.isEmpty()) {
-            // Do not hijack DPAD navigation when user is typing in a text field
-            // or when a modal overlay is on top (welcome/permission/search focus flows).
+            // Only let DPAD_LEFT/RIGHT switch tabs when focus is directly inside the bottom navBar.
             android.view.View focus = getCurrentFocus();
-            if (focus instanceof EditText || welcomeOverlay != null) {
+            boolean inBottomNav = false;
+            if (focus != null && navBar != null) {
+                android.view.ViewParent p = focus.getParent();
+                while (p != null) {
+                    if (p == navBar) { inBottomNav = true; break; }
+                    p = p.getParent();
+                }
+            }
+            if (!inBottomNav || welcomeOverlay != null || focus instanceof EditText) {
                 return super.dispatchKeyEvent(event);
             }
             int index = visibleNavTabs.indexOf(activeTab);
             if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
                 if (index > 0) {
-                    switchTab(visibleNavTabs.get(index - 1));
+                    int nextIdx = index - 1;
+                    switchTab(visibleNavTabs.get(nextIdx));
+                    if (navTabs[nextIdx] != null) navTabs[nextIdx].requestFocus();
                     return true;
                 }
             } else if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 if (index >= 0 && index + 1 < visibleNavTabs.size()) {
-                    switchTab(visibleNavTabs.get(index + 1));
+                    int nextIdx = index + 1;
+                    switchTab(visibleNavTabs.get(nextIdx));
+                    if (navTabs[nextIdx] != null) navTabs[nextIdx].requestFocus();
                     return true;
                 }
             }
@@ -1566,11 +1577,19 @@ public class MainActivity extends Activity {
         verRow.addView(verTv);
         aboutBox.addView(verRow);
 
+        TextView devTv = new TextView(this);
+        devTv.setTextSize(10f);
+        devTv.setTypeface(null, Typeface.BOLD);
+        devTv.setTextColor(UiHelper.TEXT_SECONDARY);
+        UiHelper.applyDarkRainbowDevText(devTv, "Developer: Santosh Thakur", "Santosh Thakur");
+        devTv.setPadding(0, UiHelper.dp(this, 2), 0, UiHelper.dp(this, 1));
+        aboutBox.addView(devTv);
+
         TextView contactTv = new TextView(this);
-        contactTv.setText("Lightweight • Simple EQ & 3D");
+        contactTv.setText("Contact Us: skt019@gmail.com");
         contactTv.setTextSize(9.5f);
         contactTv.setTextColor(UiHelper.ACCENT);
-        contactTv.setPadding(0, UiHelper.dp(this, 2), 0, UiHelper.dp(this, 2));
+        contactTv.setPadding(0, UiHelper.dp(this, 1), 0, UiHelper.dp(this, 2));
         aboutBox.addView(contactTv);
         card.addView(aboutBox);
 

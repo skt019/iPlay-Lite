@@ -115,7 +115,7 @@ public final class UpdateChecker {
                 return pi.versionName;
             }
         } catch (Throwable ignored) {}
-        return "1.0.1";
+        return "1.0.2";
     }
 
     private static ReleaseInfo fetchLatestRelease() {
@@ -155,8 +155,9 @@ public final class UpdateChecker {
                     JSONObject a = assets.optJSONObject(i);
                     if (a == null) continue;
                     String name = a.optString("name", "");
+                    String lo = name.toLowerCase(java.util.Locale.US);
                     String dl = a.optString("browser_download_url", "");
-                    if (name.toLowerCase(java.util.Locale.US).endsWith(".apk") && !dl.isEmpty()) {
+                    if (lo.endsWith(".apk") && (lo.contains("lite") || assets.length() == 1) && !dl.isEmpty()) {
                         info.apkUrl = dl;
                         info.apkName = name;
                         info.sizeBytes = a.optLong("size", 0L);

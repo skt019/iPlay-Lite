@@ -1,7 +1,3 @@
-iPlay Lite v1.0.1 — Lightweight Edition
-
-• Ultra-lightweight APK under 10 MB for fast install and smooth performance
-• Clean name-free Welcome screen
-• Simple 5-Band Equalizer + 3D Surround (presets, bass boost, volume boost & acoustics)
-• Built-in App Updates (GitHub) option in Settings and menu
-• Folders, Playlists (Movie / Short / Private PIN Vault), ★ Favourites, Subtitles & Smart TV D-pad support
+• Developer Info: Added Developer attribution in Settings and menu About section.
+• Auto-Update: Improved GitHub release auto-update matching strictly for iPlay Lite builds.
+• Cleaner Audio & TV Navigation: Anti-clipping boost safety cap and improved D-pad navigation inside lists and Settings.

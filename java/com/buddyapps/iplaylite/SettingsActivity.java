@@ -727,19 +727,22 @@ public class SettingsActivity extends Activity {
         TextView devTv = new TextView(this);
         devTv.setTextSize(10.8f);
         devTv.setTypeface(null, Typeface.BOLD);
-        devTv.setTextColor(UiHelper.TEXT_PRIMARY);
-        devTv.setText("iPlay Lite v" + getAppVersionName());
+        devTv.setTextColor(UiHelper.TEXT_SECONDARY);
+        UiHelper.applyDarkRainbowDevText(
+                devTv,
+                "iPlay Lite v" + getAppVersionName() + "  •  Developer: Santosh Thakur",
+                "Santosh Thakur");
         devRow.addView(devTv);
         footer.addView(devRow);
 
         TextView contactTv = new TextView(this);
-        contactTv.setText("Lightweight Video & Music Player");
+        contactTv.setText("Contact Us: skt019@gmail.com");
         contactTv.setTextSize(10);
         contactTv.setTextColor(UiHelper.ACCENT);
         contactTv.setGravity(Gravity.CENTER);
         contactTv.setPadding(0, UiHelper.dp(this, 2), 0, UiHelper.dp(this, 4));
         contactTv.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showWhatsNewDialogInSettings(); }
+            @Override public void onClick(View v) { openContactEmail(); }
         });
         footer.addView(contactTv);
         contentList.addView(footer);
@@ -1170,6 +1173,20 @@ public class SettingsActivity extends Activity {
         card.setElevation(UiHelper.dp(this, 2));
         int pad = UiHelper.dp(this, 14);
         card.setPadding(pad, pad, pad, pad);
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        card.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean hasFocus) {
+                v.setBackground(UiHelper.borderedRectPx(
+                        SettingsActivity.this,
+                        hasFocus ? UiHelper.blendColor(UiHelper.BG_CARD, UiHelper.ACCENT, 0.14f) : UiHelper.BG_CARD,
+                        hasFocus ? UiHelper.ACCENT : UiHelper.BORDER_SUBTLE,
+                        hasFocus ? 2 : 1, 14));
+                v.setScaleX(hasFocus ? 1.015f : 1.0f);
+                v.setScaleY(hasFocus ? 1.015f : 1.0f);
+            }
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = UiHelper.dp(this, 7);
@@ -1250,6 +1267,9 @@ public class SettingsActivity extends Activity {
         card.addView(col);
 
         final Switch sw = new Switch(this);
+        sw.setFocusable(false);
+        sw.setFocusableInTouchMode(false);
+        sw.setClickable(false);
         sw.setChecked(checked);
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {

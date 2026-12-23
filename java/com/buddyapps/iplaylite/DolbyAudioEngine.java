@@ -713,7 +713,8 @@ public class DolbyAudioEngine {
 
     public int getVolumeBoostPct() { return prefs.getInt(KEY_VOL_BOOST, 100); }
     public void setVolumeBoostPct(int pct) {
-        prefs.edit().putInt(KEY_VOL_BOOST, Math.max(100, Math.min(200, pct))).apply();
+        // Capped at 150% to prevent audio distortion/clipping on phone speakers & earphones.
+        prefs.edit().putInt(KEY_VOL_BOOST, Math.max(100, Math.min(150, pct))).apply();
         applyCurrentSettings();
     }
 
@@ -1225,9 +1226,9 @@ public class DolbyAudioEngine {
         float[] curLr = computeSpeakerLrVolume();
         applyDynamicsChannelGain(curLr[0], curLr[1]);
 
-        // 5) LoudnessEnhancer when user boosts volume > 100% or Night Mode is enabled
-        int extraBoostMb = Math.max(0, (volBoost - 100) * 18);
-        int nightMb = (enabled && night) ? 420 : 0;
+        // 5) LoudnessEnhancer with conservative gain cap to avoid crackling/clipping
+        int extraBoostMb = Math.max(0, (Math.min(150, volBoost) - 100) * 10);
+        int nightMb = (enabled && night) ? 260 : 0;
         int totalMb = extraBoostMb + nightMb;
         boolean boostOn = !shouldSkipHalVolumeControlEffects() && totalMb > 40;
         if (boostOn && loudnessEnhancer == null && currentSessionId > 0) {
@@ -1237,7 +1238,7 @@ public class DolbyAudioEngine {
             try {
                 loudnessEnhancer.setEnabled(boostOn);
                 if (boostOn) {
-                    loudnessEnhancer.setTargetGain(Math.min(1800, totalMb));
+                    loudnessEnhancer.setTargetGain(Math.min(600, totalMb));
                 }
             } catch (Throwable ignored) {}
         }
