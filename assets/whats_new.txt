@@ -1,3 +1,2 @@
-• Developer Info: Added Developer attribution in Settings and menu About section.
-• Auto-Update: Improved GitHub release auto-update matching strictly for iPlay Lite builds.
-• Cleaner Audio & TV Navigation: Anti-clipping boost safety cap and improved D-pad navigation inside lists and Settings.
+• Matched Welcome Screen: Identical animated launch splash screen to iPlay Pro.
+• Under 10 MB (~1.1 MB) with strict iPlay Lite auto-update checks.

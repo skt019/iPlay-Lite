@@ -115,7 +115,7 @@ public final class UpdateChecker {
                 return pi.versionName;
             }
         } catch (Throwable ignored) {}
-        return "1.0.2";
+        return "1.0.3";
     }
 
     private static ReleaseInfo fetchLatestRelease() {
