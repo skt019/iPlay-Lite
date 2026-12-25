@@ -1271,6 +1271,7 @@ public class SettingsActivity extends Activity {
         sw.setFocusableInTouchMode(false);
         sw.setClickable(false);
         sw.setChecked(checked);
+        UiHelper.styleHighContrastSwitch(sw, this);
         sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 cb.onToggle(isChecked);

@@ -1,2 +1,2 @@
-• Matched Welcome Screen: Identical animated launch splash screen to iPlay Pro.
-• Under 10 MB (~1.1 MB) with strict iPlay Lite auto-update checks.
+• High-Contrast Toggle Switches: Crisp bordered switches across Light, Dark, and AMOLED themes.
+• Tablet Grid Support: Full 5-column and 6-column grid modes on larger screens.

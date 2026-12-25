@@ -2867,7 +2867,9 @@ public class MainActivity extends Activity {
         String desc = cols == 1 ? "☰  1 Column • List View"
                 : (cols == 2 ? "⊞  2 Columns • Side-by-Side"
                 : (cols == 3 ? "▦  3 Columns • Compact Grid"
-                : "❖  4 Columns • Dense Grid"));
+                : (cols == 4 ? "❖  4 Columns • Dense Grid"
+                : (cols == 5 ? "▦▦  5 Columns • Tablet Dense"
+                : "▦▦  6 Columns • Ultra Dense"))));
         zoomHudTv.setText(desc);
         zoomHudTv.animate().cancel();
         zoomHudTv.setAlpha(1f);
@@ -2875,9 +2877,14 @@ public class MainActivity extends Activity {
         mainHandler.postDelayed(hideZoomHudRunnable, 950);
     }
 
+    private int maxGridColumnsForTab() {
+        boolean tablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        return tablet ? 6 : 5;
+    }
+
     private void setActiveTabColumns(int newCols, boolean showHud) {
         int oldCols = getActiveTabColumns();
-        int clamped = Math.max(1, Math.min(4, newCols));
+        int clamped = Math.max(1, Math.min(maxGridColumnsForTab(), newCols));
         if (settings != null) settings.setTabViewColumns(activeTab, clamped, isWideScreen());
         refreshViewModeButton();
         if (oldCols != clamped) {
@@ -2933,15 +2940,20 @@ public class MainActivity extends Activity {
                 "☰   1 Column — Detailed List",
                 "⊞   2 Columns — Side-by-Side Grid",
                 "▦   3 Columns — Compact Grid",
-                "❖   4 Columns — Dense Mini Grid"
+                "❖   4 Columns — Dense Grid",
+                "▦▦  5 Columns — Tablet Dense",
+                "▦▦  6 Columns — Ultra Dense"
         };
         final String[] hints = {
                 "Full width cards with all details",
                 "Balanced 2-up cards (Video & Music default)",
-                "3 cards per row (IPTV default)",
-                "Maximum items visible at once"
+                "3 cards per row",
+                "More items visible at once",
+                "Great for tablets / landscape",
+                "Maximum items per row on large screens"
         };
-        for (int c = 1; c <= 4; c++) {
+        final int maxCols = maxGridColumnsForTab();
+        for (int c = 1; c <= maxCols; c++) {
             final int colChoice = c;
             boolean sel = (c == currentCols);
             LinearLayout opt = new LinearLayout(this);

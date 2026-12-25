@@ -1285,4 +1285,41 @@ public class UiHelper {
             canvas.drawPath(gearPath, paint);
         }
     }
+
+    /** High-contrast Switch styling for Light, Dark, and AMOLED modes. */
+    public static void styleHighContrastSwitch(android.widget.Switch sw, Context ctx) {
+        if (sw == null || ctx == null) return;
+        boolean light = isLightTheme(ctx);
+        int onTrack = light ? Color.parseColor("#0284C7") : Color.parseColor("#19C3A6");
+        int onThumb = Color.WHITE;
+        int offThumb = light ? Color.parseColor("#F8FAFC") : Color.parseColor("#CBD5E1");
+        int[][] states = new int[][]{
+                new int[]{android.R.attr.state_checked},
+                new int[]{}
+        };
+        try {
+            sw.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{onThumb, offThumb}));
+            GradientDrawable onTrackDr = new GradientDrawable();
+            onTrackDr.setShape(GradientDrawable.RECTANGLE);
+            onTrackDr.setCornerRadius(dp(ctx, 14));
+            onTrackDr.setColor(onTrack);
+            onTrackDr.setStroke(dp(ctx, 1), light ? Color.parseColor("#0369A1") : Color.WHITE);
+            onTrackDr.setSize(dp(ctx, 48), dp(ctx, 26));
+
+            GradientDrawable offTrackDr = new GradientDrawable();
+            offTrackDr.setShape(GradientDrawable.RECTANGLE);
+            offTrackDr.setCornerRadius(dp(ctx, 14));
+            offTrackDr.setColor(light ? Color.parseColor("#E2E8F0") : Color.parseColor("#1E293B"));
+            offTrackDr.setStroke(dp(ctx, 1), light ? Color.parseColor("#475569") : Color.parseColor("#94A3B8"));
+            offTrackDr.setSize(dp(ctx, 48), dp(ctx, 26));
+
+            android.graphics.drawable.StateListDrawable trackList = new android.graphics.drawable.StateListDrawable();
+            trackList.addState(new int[]{android.R.attr.state_checked}, onTrackDr);
+            trackList.addState(new int[]{}, offTrackDr);
+            sw.setTrackDrawable(trackList);
+            sw.setTrackTintList(null);
+            sw.setMinimumWidth(dp(ctx, 50));
+            sw.setMinimumHeight(dp(ctx, 30));
+        } catch (Throwable ignored) {}
+    }
 }
