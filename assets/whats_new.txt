@@ -1,2 +1,2 @@
-• High-Contrast Toggle Switches: Crisp bordered switches across Light, Dark, and AMOLED themes.
-• Tablet Grid Support: Full 5-column and 6-column grid modes on larger screens.
+• Output Route Audio Tuning: Separate clean, zero-clipping EQ profiles for Phone Speaker, Wired Earbuds, and Bluetooth Earbuds.
+• High-Contrast Switches & Tablet Grids: Crisp switches across all themes and full 5- and 6-column tablet grids.

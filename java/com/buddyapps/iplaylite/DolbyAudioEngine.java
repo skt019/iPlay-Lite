@@ -76,6 +76,11 @@ public class DolbyAudioEngine {
     private static final String KEY_HEIGHT = "atmos_height_elev";
     private static final String KEY_STAGE_WIDTH = "atmos_stage_width";
     private static final String KEY_SOUND_ENGINE = "sound_lab_engine";
+    private static final String KEY_ROUTE_PROFILE = "audio_route_profile";
+    public static final String ROUTE_AUTO = "auto";
+    public static final String ROUTE_SPEAKER = "speaker";
+    public static final String ROUTE_WIRED_HP = "headphones";
+    public static final String ROUTE_BT_EARBUDS = "bt_earbuds";
     private static final int EFFECT_PRIORITY = 10;
     public static final String ASSET_PREFIX = "asset:///android_asset/";
 
@@ -598,14 +603,67 @@ public class DolbyAudioEngine {
         applyCurrentSettings();
     }
 
-    // 10 VLC Equalizer center bands: 60Hz, 170Hz, 310Hz, 600Hz, 1kHz, 3kHz, 6kHz, 12kHz, 14kHz, 16kHz
-    private static final float[] CURVE_DOLBY_ATMOS = {5.5f, 6.0f, 2.5f, -1.5f, -1.0f, 1.8f, 3.8f, 5.5f, 7.2f, 6.5f};
-    private static final float[] CURVE_DTS_X       = {11.0f, 10.0f, 2.0f, -6.0f, -5.5f, 0.5f, 6.0f, 9.2f, 6.5f, 4.0f};
-    private static final float[] CURVE_ECLIPSA     = {1.5f, 4.5f, 7.8f, 7.0f, 4.5f, 2.2f, 0.0f, -3.0f, -0.5f, 1.8f};
-    private static final float[] CURVE_AURO_3D     = {-4.0f, -1.0f, 2.5f, 5.5f, 8.0f, 8.8f, 6.8f, 3.0f, 4.5f, 6.2f};
-    private static final float[] CURVE_DTS_VIRTUAL = {-1.0f, 5.8f, -5.5f, -6.5f, 2.5f, 7.5f, 10.0f, 8.8f, 4.5f, 1.5f};
-    private static final float[] CURVE_SONY_360    = {3.0f, 3.5f, -4.5f, -5.5f, -1.5f, 4.2f, 7.2f, 9.5f, 11.8f, 12.0f};
-    private static final float[] CURVE_APPLE_SPAT  = {4.5f, 5.5f, 3.0f, 1.5f, 4.5f, 6.8f, 5.5f, 2.2f, 1.0f, 0.2f};
+    // 10-band center curves kept balanced (±3.5 dB max) for clean, zero-clipping Lite audio.
+    private static final float[] CURVE_DOLBY_ATMOS = { 1.8f,  1.4f,  0.2f, -0.4f,  0.0f,  0.8f,  1.4f,  2.0f,  2.2f,  1.8f};
+    private static final float[] CURVE_DTS_X       = { 2.6f,  1.8f, -0.4f, -1.2f, -0.6f,  1.0f,  2.0f,  2.6f,  2.0f,  1.2f};
+    private static final float[] CURVE_ECLIPSA     = { 0.8f,  1.4f,  1.6f,  1.2f,  0.6f,  0.4f,  0.2f, -0.2f,  0.2f,  0.6f};
+    private static final float[] CURVE_AURO_3D     = {-0.6f,  0.4f,  0.8f,  1.2f,  1.6f,  2.0f,  1.4f,  1.0f,  1.4f,  1.8f};
+    private static final float[] CURVE_DTS_VIRTUAL = { 0.2f,  1.4f, -1.0f, -1.0f,  0.8f,  2.0f,  2.4f,  1.8f,  1.0f,  0.6f};
+    private static final float[] CURVE_SONY_360    = { 1.2f,  0.8f, -0.8f, -0.8f,  0.2f,  1.4f,  2.2f,  2.6f,  3.0f,  2.8f};
+    private static final float[] CURVE_APPLE_SPAT  = { 1.4f,  1.2f,  0.4f,  0.2f,  0.8f,  1.4f,  1.2f,  0.6f,  0.4f,  0.2f};
+
+    public String getRouteProfileOverride() {
+        return prefs.getString(KEY_ROUTE_PROFILE, ROUTE_AUTO);
+    }
+
+    public void setRouteProfileOverride(String mode) {
+        if (mode == null) mode = ROUTE_AUTO;
+        prefs.edit().putString(KEY_ROUTE_PROFILE, mode).apply();
+        applyCurrentSettings();
+    }
+
+    public String getEffectiveRouteProfile() {
+        String ov = getRouteProfileOverride();
+        if (ROUTE_SPEAKER.equals(ov) || ROUTE_WIRED_HP.equals(ov) || ROUTE_BT_EARBUDS.equals(ov)) {
+            return ov;
+        }
+        OutputRouteInfo r = getActiveOutputRoute();
+        if (r.isBluetooth && r.isHeadphones) return ROUTE_BT_EARBUDS;
+        if (r.isHeadphones) return ROUTE_WIRED_HP;
+        return ROUTE_SPEAKER;
+    }
+
+    public String getEffectiveRouteProfileLabel() {
+        String rp = getEffectiveRouteProfile();
+        boolean auto = ROUTE_AUTO.equals(getRouteProfileOverride());
+        String name = ROUTE_BT_EARBUDS.equals(rp) ? "BT Earbuds"
+                : (ROUTE_WIRED_HP.equals(rp) ? "Wired Earbuds" : "Phone Speaker");
+        return auto ? ("Auto • " + name) : name;
+    }
+
+    /** Lite 5-band voicing delta (mB) tuned separately for Phone Speaker, Wired Earbuds & BT TWS. */
+    private static int getRoute5BandVoicingMb(String routeProfile, int hz) {
+        if (ROUTE_WIRED_HP.equals(routeProfile)) {
+            if (hz <= 120) return 180;
+            if (hz <= 380) return -60;
+            if (hz <= 1500) return 60;
+            if (hz <= 5000) return 100;
+            return 140;
+        }
+        if (ROUTE_BT_EARBUDS.equals(routeProfile)) {
+            if (hz <= 120) return 90;
+            if (hz <= 380) return -80;
+            if (hz <= 1500) return 100;
+            if (hz <= 5000) return 150;
+            return 200;
+        }
+        // Phone Speaker: protect tiny driver from sub-bass rattle, boost vocal clarity
+        if (hz <= 120) return -260;
+        if (hz <= 380) return 110;
+        if (hz <= 1500) return 140;
+        if (hz <= 5000) return 150;
+        return 60;
+    }
 
     /** Returns the distinct 10-band LibVLC acoustic signature curve (dB) for any engine (0..9). */
     public static float[] getEngine10BandCurveDb(String eng) {
@@ -1110,6 +1168,16 @@ public class DolbyAudioEngine {
         loudnessEnhancer = null;
         presetReverb = null;
         dynamicsProcessing = null;
+        if (!shouldSkipHalVolumeControlEffects() && Build.VERSION.SDK_INT >= 28) {
+            try {
+                DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(
+                        DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                        2, false, 0, false, 0, false, 0, true).build();
+                dynamicsProcessing = new DynamicsProcessing(EFFECT_PRIORITY, audioSessionId, cfg);
+            } catch (Throwable ignored) {
+                dynamicsProcessing = null;
+            }
+        }
         applyCurrentSettings();
     }
 
@@ -1140,7 +1208,9 @@ public class DolbyAudioEngine {
         int reverbIdx = getReverbIndex();
 
         OutputRouteInfo route = getActiveOutputRoute();
-        boolean isBt = route.isBluetooth;
+        String rp = getEffectiveRouteProfile();
+        boolean isBt = route.isBluetooth || ROUTE_BT_EARBUDS.equals(rp);
+        boolean isWiredHp = ROUTE_WIRED_HP.equals(rp);
         boolean btTune = isBt && isBluetoothAtmosBoostEnabled();
         boolean atmos71 = isAtmos71Enabled();
         int vModeIdx = getVirtualModeIndex();
@@ -1152,21 +1222,21 @@ public class DolbyAudioEngine {
         float lfeScale = atmos71 ? (getSpeakerLevel(3) / 100f) : 1.0f;
         float centerScale = atmos71 ? (getSpeakerLevel(2) / 100f) : 1.0f;
 
-        // 1) Virtualizer: crisp 3D spatial width; disabled when system Master Mono is enabled
+        // 1) Virtualizer: gentle on Phone Speaker, richer 3D width on Earbuds/Headphones
         if (virtualizer != null) {
             try {
-                boolean virtOn = enabled && surround > 25 && !isMasterMonoEnabled();
+                boolean virtOn = enabled && surround > 40 && !isMasterMonoEnabled();
                 virtualizer.setEnabled(virtOn);
                 if (virtOn) {
                     int preferredMode;
-                    if (vModeIdx == 1) {
+                    if (vModeIdx == 1 && (isWiredHp || isBt)) {
                         preferredMode = Virtualizer.VIRTUALIZATION_MODE_BINAURAL;
                     } else if (vModeIdx == 2) {
                         preferredMode = Virtualizer.VIRTUALIZATION_MODE_TRANSAURAL;
                     } else {
-                        preferredMode = route.isHeadphones
+                        preferredMode = (isWiredHp || isBt)
                                 ? Virtualizer.VIRTUALIZATION_MODE_BINAURAL
-                                : Virtualizer.VIRTUALIZATION_MODE_AUTO;
+                                : Virtualizer.VIRTUALIZATION_MODE_TRANSAURAL;
                     }
                     int[] modeFallbacks = new int[]{
                             preferredMode,
@@ -1184,11 +1254,10 @@ public class DolbyAudioEngine {
                         } catch (Throwable ignored) {}
                     }
                     if (virtualizer.getStrengthSupported()) {
-                        float cap = isBt ? (btTune ? 460f : 380f) : (route.isHeadphones ? 760f : 700f);
+                        float cap = isBt ? (btTune ? 400f : 310f) : (isWiredHp ? 540f : 220f);
                         float rawRatio = Math.max(0f, Math.min(1f, surround / 1000f));
                         if (PROFILE_VOICE.equals(profile)) cap *= 0.45f;
                         else if (!atmos71) cap *= 0.72f;
-                        // Keep stereo separation razor-sharp during 8D Orbit panning
                         if (spatial8dMode) cap *= 0.18f;
                         short s = (short) Math.max(0, Math.min(1000, Math.round(rawRatio * cap * surroundScale)));
                         virtualizer.setStrength(s);
@@ -1197,22 +1266,22 @@ public class DolbyAudioEngine {
             } catch (Throwable ignored) {}
         }
 
-        // 2) Hardware/HAL Equalizer ALWAYS drives audible Dolby EQ across Speaker, Wired & Bluetooth
+        // 2) Route-voiced, headroom-safe 5-Band Equalizer
         if (equalizer != null) {
             try {
                 equalizer.setEnabled(enabled);
                 if (enabled) {
                     int effectiveDialogue = Math.round(dialogue * (0.25f + 0.75f * centerScale));
                     applyProfileEq(equalizer, profile, effectiveDialogue, clarity, night,
-                            isBt, btTune, atmos71, lfeScale, centerScale, surroundScale);
+                            isBt, btTune, atmos71, lfeScale, centerScale, surroundScale, rp);
                 }
             } catch (Throwable ignored) {}
         }
 
-        // 3) Tight punchy BassBoost (calibrated cleanly for Bluetooth & wired/speaker)
+        // 3) Tight punchy BassBoost (capped low on Phone Speaker to avoid rattle/clipping)
         if (bassBoost != null) {
             try {
-                float cap = isBt ? (btTune ? 440f : 360f) : 780f;
+                float cap = isBt ? (btTune ? 300f : 230f) : (isWiredHp ? 440f : 140f);
                 int bassStrength = Math.round((bass / 1000f) * cap * lfeScale);
                 boolean bassOn = enabled && !night && !PROFILE_VOICE.equals(profile) && bassStrength > 25;
                 bassBoost.setEnabled(bassOn);
@@ -1272,45 +1341,50 @@ public class DolbyAudioEngine {
 
     private void applyProfileEq(Equalizer eq, String profile, int dialogueBoost, int clarity,
                                 boolean night, boolean isBt, boolean btTune,
-                                boolean atmos71, float lfeScale, float centerScale, float surroundScale) {
+                                boolean atmos71, float lfeScale, float centerScale, float surroundScale,
+                                String routeProfile) {
         short bands = eq.getNumberOfBands();
         short[] range = eq.getBandLevelRange();
         short min = range[0];
         short max = range[1];
-        float btScale = isBt ? (btTune ? 0.90f : 0.80f) : 1.0f;
-        int midBoost = Math.round((dialogueBoost / 1000f) * 320f * btScale);
-        int trebleBoost = Math.round((clarity / 1000f) * 340f * btScale);
-        int lfeDelta = atmos71 ? Math.round((lfeScale - 0.75f) * 840f * btScale) : 0;
-        int centerDelta = atmos71 ? Math.round((centerScale - 0.75f) * 760f * btScale) : 0;
-        int surroundAirDelta = atmos71 ? Math.round((surroundScale - 0.75f) * 560f * btScale) : 0;
+        float routeScale = isBt ? (btTune ? 1.0f : 0.90f) : 1.0f;
+        int midDelta = Math.round(((dialogueBoost - 500) / 1000f) * 260f * routeScale);
+        int trebleDelta = Math.round(((clarity - 550) / 1000f) * 260f * routeScale);
+        int lfeDelta = atmos71 ? Math.round((lfeScale - 0.85f) * 380f * routeScale) : 0;
+        int centerDelta = atmos71 ? Math.round((centerScale - 0.85f) * 340f * routeScale) : 0;
+        int surroundAirDelta = atmos71 ? Math.round((surroundScale - 0.85f) * 280f * routeScale) : 0;
 
+        int[] targets = new int[bands];
+        int peakMb = 0;
         for (short b = 0; b < bands; b++) {
             int centerHz = eq.getCenterFreq(b) / 1000;
             int targetMb;
             if (PROFILE_CUSTOM.equals(profile)) {
-                targetMb = getCustomBandLevel(b);
+                targetMb = getCustomBandLevel(b) + getRoute5BandVoicingMb(routeProfile, centerHz);
             } else {
                 if (PROFILE_MOVIE.equals(profile) || PROFILE_CINEMA71.equals(profile)) {
                     boolean c71 = PROFILE_CINEMA71.equals(profile);
-                    if (centerHz <= 120) targetMb = Math.round((c71 ? 520 : 420) * btScale);
-                    else if (centerHz <= 400) targetMb = 120;
-                    else if (centerHz <= 2500) targetMb = Math.round((c71 ? 300 : 240) * btScale) + midBoost;
-                    else targetMb = Math.round((c71 ? 500 : 420) * btScale) + trebleBoost;
+                    if (centerHz <= 120) targetMb = Math.round((c71 ? 200 : 150) * routeScale);
+                    else if (centerHz <= 400) targetMb = -40;
+                    else if (centerHz <= 2500) targetMb = Math.round((c71 ? 110 : 90) * routeScale) + midDelta;
+                    else targetMb = Math.round((c71 ? 190 : 150) * routeScale) + trebleDelta;
                 } else if (PROFILE_MUSIC.equals(profile)) {
-                    if (centerHz <= 120) targetMb = Math.round(540 * btScale);
-                    else if (centerHz <= 500) targetMb = 80;
-                    else if (centerHz <= 2500) targetMb = 180 + (midBoost / 2);
-                    else targetMb = Math.round(480 * btScale) + trebleBoost;
+                    if (centerHz <= 120) targetMb = Math.round(170 * routeScale);
+                    else if (centerHz <= 500) targetMb = -60;
+                    else if (centerHz <= 2500) targetMb = 60 + (midDelta / 2);
+                    else targetMb = Math.round(190 * routeScale) + trebleDelta;
                 } else if (PROFILE_VOICE.equals(profile)) {
                     if (centerHz <= 150) targetMb = -260;
-                    else if (centerHz <= 600) targetMb = 140;
-                    else if (centerHz <= 4000) targetMb = 440 + midBoost;
-                    else targetMb = 200 + (trebleBoost / 2);
+                    else if (centerHz <= 600) targetMb = 60;
+                    else if (centerHz <= 4000) targetMb = 260 + midDelta;
+                    else targetMb = 100 + (trebleDelta / 2);
                 } else {
-                    if (centerHz <= 120) targetMb = Math.round(420 * btScale);
-                    else if (centerHz <= 1000) targetMb = 160 + (midBoost / 2);
-                    else targetMb = Math.round(400 * btScale) + trebleBoost;
+                    if (centerHz <= 120) targetMb = Math.round(130 * routeScale);
+                    else if (centerHz <= 1000) targetMb = 40 + (midDelta / 2);
+                    else targetMb = Math.round(150 * routeScale) + trebleDelta;
                 }
+                targetMb += getRoute5BandVoicingMb(routeProfile, centerHz);
+                targetMb += Math.round(getEngineBandDeltaDb(centerHz) * 55f * routeScale);
             }
             if (atmos71) {
                 if (centerHz <= 180) targetMb += lfeDelta;
@@ -1318,11 +1392,15 @@ public class DolbyAudioEngine {
                 else if (centerHz > 3500) targetMb += surroundAirDelta;
             }
             if (night) {
-                if (centerHz <= 150) targetMb -= 260;
-                else if (centerHz >= 600 && centerHz <= 3500) targetMb += 200;
+                if (centerHz <= 150) targetMb -= 220;
+                else if (centerHz >= 600 && centerHz <= 3500) targetMb += 140;
             }
-            targetMb += Math.round(getEngineBandDeltaDb(centerHz) * 100f * btScale);
-            short clamped = (short) Math.max(min, Math.min(max, targetMb));
+            targets[b] = targetMb;
+            if (targetMb > peakMb) peakMb = targetMb;
+        }
+        int headroomShift = peakMb > 200 ? (peakMb - 200) : 0;
+        for (short b = 0; b < bands; b++) {
+            short clamped = (short) Math.max(min, Math.min(max, targets[b] - headroomShift));
             eq.setBandLevel(b, clamped);
         }
     }

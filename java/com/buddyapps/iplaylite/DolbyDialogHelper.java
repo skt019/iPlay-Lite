@@ -88,17 +88,63 @@ public class DolbyDialogHelper {
 
         final TextView routeTv = new TextView(activity);
         DolbyAudioEngine.OutputRouteInfo route = engine.getActiveOutputRoute();
-        routeTv.setText("Output: " + route.fullStatus);
+        routeTv.setText("Output: " + route.fullStatus + " • " + engine.getEffectiveRouteProfileLabel());
         routeTv.setTextColor(UiHelper.TEXT_SECONDARY);
-        routeTv.setTextSize(11.5f);
+        routeTv.setTextSize(11f);
         titleCol.addView(routeTv);
         hdrRow.addView(titleCol);
 
         final Switch masterSwitch = new Switch(activity);
         masterSwitch.setChecked(engine.isAtmosEnabled());
-        styleSwitchColors(masterSwitch);
+        UiHelper.styleHighContrastSwitch(masterSwitch, activity);
         hdrRow.addView(masterSwitch);
         root.addView(hdrRow);
+
+        // Acoustic Output Tuning strip (Auto / Phone Speaker / Wired Earbuds / BT Earbuds)
+        addSectionTitle(activity, root, "OUTPUT TUNING");
+        HorizontalScrollView rtScroll = new HorizontalScrollView(activity);
+        rtScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout rtRow = new LinearLayout(activity);
+        rtRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] rKeys = {
+                DolbyAudioEngine.ROUTE_AUTO,
+                DolbyAudioEngine.ROUTE_SPEAKER,
+                DolbyAudioEngine.ROUTE_WIRED_HP,
+                DolbyAudioEngine.ROUTE_BT_EARBUDS
+        };
+        final String[] rLabels = {"Auto", "Phone Speaker", "Wired Earbuds", "BT Earbuds"};
+        final TextView[] rPills = new TextView[rKeys.length];
+        for (int i = 0; i < rKeys.length; i++) {
+            final int ri = i;
+            boolean sel = rKeys[i].equals(engine.getRouteProfileOverride());
+            TextView rp = UiHelper.makePill(activity, rLabels[i], sel);
+            rp.setTextSize(11f);
+            rp.setPadding(UiHelper.dp(activity, 11), UiHelper.dp(activity, 6),
+                    UiHelper.dp(activity, 11), UiHelper.dp(activity, 6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.leftMargin = UiHelper.dp(activity, 6);
+            rp.setLayoutParams(lp);
+            rPills[i] = rp;
+            rp.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    engine.setRouteProfileOverride(rKeys[ri]);
+                    for (int k = 0; k < rPills.length; k++) {
+                        boolean isSel = (k == ri);
+                        rPills[k].setTextColor(isSel ? Color.WHITE : UiHelper.TEXT_PRIMARY);
+                        rPills[k].setBackground(isSel
+                                ? UiHelper.roundRectPx(activity, UiHelper.ACCENT, 16)
+                                : UiHelper.borderedRectPx(activity, UiHelper.BG_CARD, UiHelper.BORDER_SUBTLE, 1, 16));
+                    }
+                    DolbyAudioEngine.OutputRouteInfo cur = engine.getActiveOutputRoute();
+                    routeTv.setText("Output: " + cur.fullStatus + " • " + engine.getEffectiveRouteProfileLabel());
+                    if (onStateChanged != null) onStateChanged.run();
+                }
+            });
+            rtRow.addView(rp);
+        }
+        rtScroll.addView(rtRow);
+        root.addView(rtScroll);
 
         // Preset strip
         addSectionTitle(activity, root, "EQ PRESETS");
